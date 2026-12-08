@@ -21,18 +21,30 @@ def exit_app(reason="normal_app_quit"):
 def confirm_exit_or_tray(parent=None):
     dialog = QMessageBox(parent)
     dialog.setWindowTitle("Exit OpenAnima")
-    dialog.setText("Do you want to exit the application or minimize to tray?")
+    tray_available = (
+        state.TRAY_ICON is not None and state.TRAY_ICON.isVisible()
+    )
+    if tray_available:
+        dialog.setText("Do you want to exit the application or minimize to tray?")
+        minimize_button = dialog.addButton("Minimize to Tray", QMessageBox.ActionRole)
+    else:
+        dialog.setText(
+            "The system tray is unavailable. Do you want to exit OpenAnima?"
+        )
+        minimize_button = None
 
-    minimize_button = dialog.addButton("Minimize to Tray", QMessageBox.ActionRole)
     exit_button = dialog.addButton("Exit", QMessageBox.DestructiveRole)
     cancel_button = dialog.addButton("Cancel", QMessageBox.RejectRole)
-    cancel_button.hide()
-    dialog.setDefaultButton(minimize_button)
+    if tray_available:
+        cancel_button.hide()
+        dialog.setDefaultButton(minimize_button)
+    else:
+        dialog.setDefaultButton(cancel_button)
     dialog.setEscapeButton(cancel_button)
     dialog.exec()
 
     clicked = dialog.clickedButton()
-    if clicked == minimize_button:
+    if tray_available and clicked == minimize_button:
         if state.CONTROL_PANEL is not None:
             state.CONTROL_PANEL.hide()
         return "tray"

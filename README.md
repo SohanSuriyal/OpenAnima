@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Open-source desktop overlay engine for Windows.</strong>
+  <strong>Open-source desktop overlay engine for Windows, with an experimental Linux port in progress.</strong>
 </p>
 
 <p align="center">
@@ -284,7 +284,7 @@ Run:
 OpenAnima.exe
 ```
 
-On first launch, OpenAnima creates local runtime files beside the executable or source checkout:
+On first launch, OpenAnima creates its runtime directories in the platform's user-data locations. Linux follows the XDG base directory settings; for example, imported assets are stored under `$XDG_DATA_HOME/OpenAnima` (default `~/.local/share/OpenAnima`) and logs under `$XDG_STATE_HOME/OpenAnima` (default `~/.local/state/OpenAnima`).
 
 ```txt
 assets/
@@ -302,6 +302,17 @@ Requirements:
 
 ```bash
 pip install -r requirements.txt
+python main.py
+```
+
+### Linux (Experimental)
+
+The source port is being developed for Fedora GNOME. Wayland behavior is best-effort and has not yet been validated on GNOME. GNOME Wayland may restrict overlay positioning, always-on-top, click-through, and multi-monitor behavior; use the control panel's recovery actions if an overlay becomes difficult to access.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 python main.py
 ```
 

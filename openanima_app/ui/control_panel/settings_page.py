@@ -1,7 +1,17 @@
+import subprocess
 import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QGroupBox,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ...runtime.startup import set_startup_enabled, startup_enabled
 
@@ -35,13 +45,34 @@ def build_settings_page(panel):
     app_layout.setContentsMargins(14, 18, 14, 14)
     panel.startup_check = QCheckBox("Start on system boot")
     panel.startup_check.setEnabled(False)
-    if hasattr(panel.startup_check, "setVisible"):
-        panel.startup_check.setVisible(sys.platform == "win32")
-        if sys.platform == "win32":
-            panel.startup_check.setEnabled(True)
-            panel.startup_check.setChecked(startup_enabled())
-            panel.startup_check.toggled.connect(set_startup_enabled)
+    startup_supported = sys.platform == "win32" or sys.platform.startswith("linux")
+    panel.startup_check.setVisible(startup_supported)
+    if startup_supported:
+        panel.startup_check.setEnabled(True)
+        panel.startup_check.setChecked(startup_enabled())
+
+        def update_startup(enabled):
+            try:
+                set_startup_enabled(enabled)
+            except (OSError, subprocess.SubprocessError) as exc:
+                QMessageBox.warning(
+                    tab, "Startup Settings", f"Could not update startup settings:\n{exc}"
+                )
+                panel.startup_check.blockSignals(True)
+                panel.startup_check.setChecked(not enabled)
+                panel.startup_check.blockSignals(False)
+
+        panel.startup_check.toggled.connect(update_startup)
     app_layout.addWidget(panel.startup_check)
+    if QGuiApplication.platformName().startswith("wayland"):
+        wayland_note = QLabel(
+            "Wayland compositors may restrict overlay positioning, always-on-top, "
+            "click-through, and multi-monitor behavior. Use the control panel's "
+            "recovery actions if an overlay becomes difficult to access."
+        )
+        wayland_note.setObjectName("SubtleLabel")
+        wayland_note.setWordWrap(True)
+        app_layout.addWidget(wayland_note)
 
     recovery_group = QGroupBox("Recovery")
     recovery_layout = QVBoxLayout(recovery_group)

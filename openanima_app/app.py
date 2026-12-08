@@ -48,6 +48,12 @@ def save_on_about_to_quit():
 
 
 def create_tray_icon(app, app_icon):
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        log_warning(
+            "System tray is unavailable; keeping the control panel available for recovery"
+        )
+        return None
+
     tray_icon = app_icon if not app_icon.isNull() else app.style().standardIcon(QStyle.SP_ComputerIcon)
     tray = QSystemTrayIcon(tray_icon, app)
     tray.setToolTip("OpenAnima")
@@ -123,7 +129,14 @@ def apply_control_panel_startup_state(ui_config):
     ui_config = ui_config if isinstance(ui_config, dict) else {}
     state.CONTROL_PANEL.restore_ui_state(ui_config)
     if ui_config.get("control_panel_visible", True) is False:
-        state.CONTROL_PANEL.hide()
+        if state.TRAY_ICON is None:
+            log_warning(
+                "Saved control-panel state was hidden, but no system tray is available; "
+                "showing the panel for recovery"
+            )
+            show_control_panel()
+        else:
+            state.CONTROL_PANEL.hide()
     else:
         show_control_panel()
 

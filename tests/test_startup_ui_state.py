@@ -28,9 +28,11 @@ class FakeControlPanel:
 
 def test_startup_respects_saved_hidden_control_panel_state():
     old_control_panel = state.CONTROL_PANEL
+    old_tray_icon = state.TRAY_ICON
     try:
         panel = FakeControlPanel()
         state.CONTROL_PANEL = panel
+        state.TRAY_ICON = object()
 
         apply_control_panel_startup_state({"control_panel_visible": False, "last_page": "Desktop"})
 
@@ -39,10 +41,12 @@ def test_startup_respects_saved_hidden_control_panel_state():
         assert panel.shown is False
     finally:
         state.CONTROL_PANEL = old_control_panel
+        state.TRAY_ICON = old_tray_icon
 
 
 def test_startup_shows_control_panel_by_default():
     old_control_panel = state.CONTROL_PANEL
+    old_tray_icon = state.TRAY_ICON
     try:
         panel = FakeControlPanel()
         state.CONTROL_PANEL = panel
@@ -55,3 +59,23 @@ def test_startup_shows_control_panel_by_default():
         assert panel.hidden is False
     finally:
         state.CONTROL_PANEL = old_control_panel
+        state.TRAY_ICON = old_tray_icon
+
+
+def test_startup_shows_hidden_panel_when_tray_is_unavailable():
+    old_control_panel = state.CONTROL_PANEL
+    old_tray_icon = state.TRAY_ICON
+    try:
+        panel = FakeControlPanel()
+        state.CONTROL_PANEL = panel
+        state.TRAY_ICON = None
+
+        apply_control_panel_startup_state({"control_panel_visible": False})
+
+        assert panel.shown is True
+        assert panel.raised is True
+        assert panel.activated is True
+        assert panel.hidden is False
+    finally:
+        state.CONTROL_PANEL = old_control_panel
+        state.TRAY_ICON = old_tray_icon

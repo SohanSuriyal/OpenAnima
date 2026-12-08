@@ -12,6 +12,15 @@ def resource_path(relative_path):
     return base_path / relative_path
 
 
+def _xdg_home(variable, fallback):
+    value = os.getenv(variable)
+    if value:
+        path = Path(value).expanduser()
+        if path.is_absolute():
+            return path
+    return fallback
+
+
 BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent.parent))
 
 if getattr(sys, "frozen", False):
@@ -19,20 +28,57 @@ if getattr(sys, "frozen", False):
 else:
     BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-_LOCALAPPDATA = os.getenv("LOCALAPPDATA")
-if _LOCALAPPDATA:
-    APP_DATA_DIR = Path(_LOCALAPPDATA) / "OpenAnima"
+if sys.platform == "win32":
+    _LOCALAPPDATA = os.getenv("LOCALAPPDATA")
+    if _LOCALAPPDATA:
+        APP_DATA_DIR = Path(_LOCALAPPDATA) / "OpenAnima"
+    else:
+        APP_DATA_DIR = Path.home() / "AppData" / "Local" / "OpenAnima"
+
+    CONFIG_HOME = Path.home() / ".config"
+    CONFIG_DIR = APP_DATA_DIR
+    STATE_DIR = APP_DATA_DIR
+    LOG_DIR = STATE_DIR / "logs"
+    ASSETS_DIR = APP_DATA_DIR / "assets"
+    CACHE_DIR = APP_DATA_DIR / "cache"
+    SESSIONS_DIR = APP_DATA_DIR / "sessions"
+    CONFIG_PATH = CONFIG_DIR / "config.json"
+elif sys.platform.startswith("linux"):
+    CONFIG_HOME = _xdg_home("XDG_CONFIG_HOME", Path.home() / ".config")
+    _state_home = _xdg_home("XDG_STATE_HOME", Path.home() / ".local" / "state")
+    _cache_home = _xdg_home("XDG_CACHE_HOME", Path.home() / ".cache")
+    _data_home = _xdg_home("XDG_DATA_HOME", Path.home() / ".local" / "share")
+
+    APP_DATA_DIR = _data_home / "OpenAnima"
+    CONFIG_DIR = CONFIG_HOME / "OpenAnima"
+    STATE_DIR = _state_home / "OpenAnima"
+    LOG_DIR = STATE_DIR / "logs"
+    ASSETS_DIR = APP_DATA_DIR / "assets"
+    CACHE_DIR = _cache_home / "OpenAnima"
+    SESSIONS_DIR = STATE_DIR / "sessions"
+    CONFIG_PATH = CONFIG_DIR / "config.json"
 else:
     APP_DATA_DIR = Path.home() / "AppData" / "Local" / "OpenAnima"
+    CONFIG_HOME = Path.home() / ".config"
+    CONFIG_DIR = APP_DATA_DIR
+    STATE_DIR = APP_DATA_DIR
+    LOG_DIR = STATE_DIR / "logs"
+    ASSETS_DIR = APP_DATA_DIR / "assets"
+    CACHE_DIR = APP_DATA_DIR / "cache"
+    SESSIONS_DIR = APP_DATA_DIR / "sessions"
+    CONFIG_PATH = CONFIG_DIR / "config.json"
 
-LOG_DIR = APP_DATA_DIR / "logs"
-ASSETS_DIR = APP_DATA_DIR / "assets"
-CACHE_DIR = APP_DATA_DIR / "cache"
-SESSIONS_DIR = APP_DATA_DIR / "sessions"
-CONFIG_PATH = APP_DATA_DIR / "config.json"
 LOG_PATH = LOG_DIR / "openanima.log"
 
-for _directory in (APP_DATA_DIR, LOG_DIR, ASSETS_DIR, CACHE_DIR, SESSIONS_DIR):
+for _directory in (
+    APP_DATA_DIR,
+    CONFIG_DIR,
+    STATE_DIR,
+    LOG_DIR,
+    ASSETS_DIR,
+    CACHE_DIR,
+    SESSIONS_DIR,
+):
     try:
         _directory.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -41,4 +87,4 @@ for _directory in (APP_DATA_DIR, LOG_DIR, ASSETS_DIR, CACHE_DIR, SESSIONS_DIR):
 DEFAULT_ASSETS_DIR = ASSETS_DIR
 BUNDLED_ASSETS_DIR = resource_path("assets")
 DEFAULT_GIF = BASE_DIR / "overlay.gif"
-ICON_PATH = resource_path("icon.ico")
+ICON_PATH = resource_path("icon.png" if sys.platform.startswith("linux") else "icon.ico")
